@@ -57,6 +57,26 @@ export const GET = withErrorHandling(async () => {
       GROUP BY d."sourceId"`,
   ]);
 
+  // A page is stored once, under the source that crawled it last. A narrower source whose pages also sit
+  // inside a broader one ("job seeker services" inside "public website") therefore owns nothing itself;
+  // say where its pages are instead of showing an unexplained 0.
+  const covered = await Promise.all(
+    sources.map(async (s) => {
+      if (!s.rootUrl) return null;
+      const prefix = s.rootUrl.replace(/\/+$/, '');
+      const rows = await prisma.document.groupBy({
+        by: ['sourceId'],
+        where: { status: 'INDEXED', sourceId: { not: s.id }, OR: [{ url: prefix }, { url: { startsWith: `${prefix}/` } }] },
+        _count: { _all: true },
+      });
+      const top = rows.sort((a, b) => b._count._all - a._count._all)[0];
+      if (!top?.sourceId) return null;
+      const owner = sources.find((o) => o.id === top.sourceId);
+      return owner ? { pages: top._count._all, by: owner.name } : null;
+    }),
+  );
+  const coveredBy = new Map(sources.map((s, i) => [s.id, covered[i]]));
+
   const docsFor = (id: string) => {
     const by: Record<string, number> = {};
     for (const row of docStatus) if (row.sourceId === id) by[row.status] = row._count._all;
@@ -108,6 +128,7 @@ export const GET = withErrorHandling(async () => {
       lastCrawledAt: s.lastCrawledAt?.toISOString() ?? null,
       documents: docs,
       retrieval: retrievalFor(s.id, docs),
+      coveredBy: coveredBy.get(s.id) ?? null,
       lastJob: s.jobs[0]
         ? {
             id: s.jobs[0].id,

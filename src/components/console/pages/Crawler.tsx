@@ -20,6 +20,7 @@ type Source = {
   excludePatterns: string[];
   lastCrawledAt: string | null;
   documents: { indexed: number; failed: number; pending: number; archived: number };
+  coveredBy?: { pages: number; by: string } | null;
   retrieval: { state: 'ready' | 'partial' | 'not_ready'; chunks: number; vectors: number };
   lastJob: {
     id: string;
@@ -530,6 +531,11 @@ export function Crawler() {
                           {s.documents.pending > 0 && <> · {s.documents.pending} pending</>}
                           {s.documents.failed > 0 && <> · {s.documents.failed} failed</>}
                           {s.documents.archived > 0 && s.documents.indexed === 0 && <><br />{s.documents.archived} removed from knowledge base</>}
+                          {s.coveredBy && (
+                            <div className="fine" data-testid="covered-by" style={{ marginTop: 2 }}>
+                              + {s.coveredBy.pages === 1 ? 'its page is' : `${s.coveredBy.pages} of its pages are`} indexed under “{s.coveredBy.by}”
+                            </div>
+                          )}
                         </td>
                         <td>
                           <span className={statusClass(s.retrieval.state === 'not_ready' ? 'queued' : s.retrieval.state)} data-testid="retrieval-state">
