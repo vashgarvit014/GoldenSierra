@@ -166,7 +166,9 @@ export function looksJsRendered(html: string, extractedText: string): boolean {
     /\bng-app\b|data-reactroot|window\.__NUXT__|__NEXT_DATA__/i.test(html) ||
     /<noscript[^>]*>[^<]*(enable|requires?|turn on)[^<]*javascript/i.test(html);
   const scripts = (html.match(/<script\b/gi) ?? []).length;
-  return shell || scripts >= 5;
+  // Ordinary CMS pages carry many scripts too. A page with a dozen real words ("There are no active
+  // recruitments at this time.") is a short page, not a client-rendered one.
+  return (shell && words < 40) || (scripts >= 5 && words < 12);
 }
 
 export class HttpStatusError extends Error {

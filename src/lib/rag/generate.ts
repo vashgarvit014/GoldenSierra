@@ -254,8 +254,17 @@ export async function prepareTurn(input: GenerateInput): Promise<PreparedTurn> {
       const strongEvidence = (s: RetrievedSource) =>
         termProfile.distinctive.length > 0 && (gate.coverage.get(s.chunkId) ?? 0) >= 0.99 && (s.similarity ?? 0) >= 0.55;
       const judged = ranked.filter((s) => s.llmRelevance !== undefined);
-      const low = (s: RetrievedSource) => (s.llmRelevance ?? 10) < THRESHOLDS.minLlmRelevance && !strongEvidence(s);
-      if (judged.length > 0 && judged.length >= ranked.length / 2 && judged.every(low)) {
+      // Nor is the single best search result, when it is both semantically close and covers half the
+      // question: the model vetoing it is how "do I qualify for a scholarship…" intermittently lost the
+      // very passage that states the criteria. Claim verification still checks every sentence against it.
+      const best = relevant[0];
+      const bestIsClear = (s: RetrievedSource) =>
+        s.chunkId === best?.chunkId && (s.similarity ?? 0) >= 0.6 && (gate.coverage.get(s.chunkId) ?? 0) >= 0.5;
+      const vetoed = (s: RetrievedSource) => (s.llmRelevance ?? 10) < THRESHOLDS.minLlmRelevance && !strongEvidence(s);
+      // The best result is only protected when the judge accepted other passages for this question; if it
+      // rejected everything, the answer is "not found" as before.
+      const low = (s: RetrievedSource) => vetoed(s) && !bestIsClear(s);
+      if (judged.length > 0 && judged.length >= ranked.length / 2 && judged.every(vetoed)) {
         for (const s of ranked) status.set(s.chunkId, { status: 'below_relevance', reason: `relevance model scored every passage below ${THRESHOLDS.minLlmRelevance}/10` });
         ranked = [];
       } else {

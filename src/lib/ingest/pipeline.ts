@@ -30,7 +30,7 @@ import {
   isLowValue,
   wordCount,
 } from './clean';
-import { crawl, normalizeUrl, scopeHostOf, urlInScope, type CrawlTarget } from './crawler';
+import { crawl, normalizeUrl, scopeHostOf, urlInScope, urlInSiteFamily, type CrawlTarget } from './crawler';
 import { fetchAndExtractPdf, extractPdfFromBuffer } from './pdf';
 import type { ExtractedPage } from './extract';
 import {
@@ -605,7 +605,7 @@ export async function runCrawlJob(jobId: string): Promise<void> {
     for (const pdfUrl of summary.pdfLinks.slice(0, 50)) {
       if (await wasCancelled(jobId)) break;
       try {
-        const outcome = await ingestPdfFromUrl(pdfUrl, source.id, tracker.indexHooks(), (u) => urlInScope(u, scopeHostOf(source.rootUrl!)));
+        const outcome = await ingestPdfFromUrl(pdfUrl, source.id, tracker.indexHooks(), (u) => urlInSiteFamily(u, scopeHostOf(source.rootUrl!)));
         if (outcome.action === 'created') tracker.counters.documentsCreated++;
         else if (outcome.action === 'updated') tracker.counters.documentsUpdated++;
         else tracker.counters.documentsSkipped++;

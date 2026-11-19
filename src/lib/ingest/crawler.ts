@@ -67,6 +67,16 @@ export function scopeHostOf(url: string): string {
   return canonicalHost(new URL(url).hostname).replace(/^www\./, '');
 }
 
+/** The source's host or one of its own subdomains (old.goldensierra.com for goldensierra.com). */
+export function urlInSiteFamily(url: string | URL, scopeHost: string): boolean {
+  try {
+    const host = canonicalHost((url instanceof URL ? url : new URL(url)).hostname).replace(/^www\./, '');
+    return host === scopeHost || host.endsWith(`.${scopeHost}`);
+  } catch {
+    return false;
+  }
+}
+
 export function urlInScope(url: string | URL, scopeHost: string): boolean {
   try {
     const host = canonicalHost((url instanceof URL ? url : new URL(url)).hostname).replace(/^www\./, '');

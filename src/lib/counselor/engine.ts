@@ -107,8 +107,8 @@ function jobCard(m: JobMatch): ProgramMatch {
   const q = m.qualification;
   const status = q.unmet > 0 ? `Missing: ${q.missing.join('; ')}` : q.unknown > 0 ? `${q.unknown} published requirement${q.unknown === 1 ? '' : 's'} not confirmed yet` : null;
   return {
-    id: `job-${m.id}`,
-    slug: `job-${m.id}`,
+    id: `listing-${m.id}`,
+    slug: `listing-${m.id}`,
     name: m.employer ? `${m.title} — ${m.employer}` : m.title,
     shortDescription: m.summary ?? [m.salary, m.location ?? m.county].filter(Boolean).join(' · '),
     state: 'needs_verification',

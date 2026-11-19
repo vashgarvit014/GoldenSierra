@@ -118,6 +118,9 @@ const PROMISE = /\b(i'?ll|i will|we'?ll|let'?s find (you )?(a|the|work|income|a 
 /** Stock openers removed from the front of an otherwise useful sentence. */
 const STOCK_PREFIX = /^(got it|understood|okay|ok|alright|sure|so|right|noted)\s*[,—–-]\s*/i;
 
+/** A verdict on someone's fit or readiness — staff and employers decide that, never the lead-in. */
+const VERDICT = /\b(confirms?|realistic|realistically|well[- ]suited|suited (?:for|to)|(?:a |the )?(?:good|great|strong|perfect|right|natural) (?:fit|match|candidate)|ready for (?:the|this|that|a)|on track|well[- ]positioned|qualifies?|eligible|you(?:'ll| will) (?:get|land)|guarantee\w*)\b/i;
+
 /** Claims about the labour market or region the model cannot source. */
 const UNSOURCED_CLAIM = /\b(in[- ]demand|steady demand|high demand|growing field|momentum|widely available|lots? of (jobs|openings|employers)|many employers|good pay|pays well|around (roseville|rocklin|auburn)|tech-adjacent|hurdle|settles?|clears? the|meets? the|qualif\w*|eligib\w*)\b/i;
 
@@ -134,6 +137,7 @@ export function polishLead(text: string, opts: { previous?: string[]; maxWords?:
     .filter((s) => !FILLER_SENTENCE.some((re) => re.test(s)))
     .filter((s) => !PRAISE.test(s) && !PROMISE.test(s))
     .filter((s) => !UNSOURCED_CLAIM.test(s))
+    .filter((s) => !VERDICT.test(s))
     // Real words only ("..." is not a sentence), and no credential the user never mentioned.
     .filter((s) => (s.match(/[a-z]{2,}/gi) ?? []).length >= 3)
     .filter((s) => !(s.match(CREDENTIAL) ?? []).some((c) => opts.userText !== undefined && !opts.userText.toLowerCase().includes(c.toLowerCase())));
@@ -158,6 +162,7 @@ The lead is ONE short, natural sentence (6–18 words) — two only on the first
 - Never narrate what you will do ("I'll look for…", "Next I'll…").
 - Never state facts about jobs, demand, wages, programs, services, eligibility, places or requirements.
 - Do not repeat what they said word for word, and do not open the way the previous reply opened.
+- Never judge whether they fit, qualify for or are ready for a role or path ("confirms the path is realistic").
 - Never claim anything they did not say (e.g. experience they only want to get).
 
 Good leads: "Caregiving it is — that gives us a clear focus." / "Being behind on rent makes the timing important." / "Five years at a register means a lot of customer-facing experience." / "Without a car, where a job is matters as much as what it is."

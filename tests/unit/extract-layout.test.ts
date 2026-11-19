@@ -21,3 +21,30 @@ describe('page text extraction', () => {
     expect(t.match(/Desolation Hotel/g)).toHaveLength(1);
   });
 });
+
+describe('short pages are not mistaken for JavaScript apps', () => {
+  it('a CMS page with a dozen real words and many scripts is indexable; an empty app shell is not', async () => {
+    const { looksJsRendered } = await import('@/lib/ingest/extract');
+    const scripts = '<script></script>'.repeat(8);
+    expect(looksJsRendered(`<html>${scripts}<main><h1>Careers</h1><p>There are no active recruitments at this time.</p></main></html>`, '# Careers at Golden Sierra Recruitments There are no active recruitments at this time. Golden Sierra Employees Approved Salary Schedule')).toBe(false);
+    expect(looksJsRendered(`<html>${scripts}<div id="root"></div></html>`, '')).toBe(true);
+  });
+});
+
+describe('PDF scope includes the site\'s own subdomains', () => {
+  it('old.goldensierra.com belongs to goldensierra.com; another site does not', async () => {
+    const { urlInSiteFamily } = await import('@/lib/ingest/crawler');
+    expect(urlInSiteFamily('https://old.goldensierra.com/app/uploads/form.pdf', 'goldensierra.com')).toBe(true);
+    expect(urlInSiteFamily('https://goldensierra.com.evil.example/x.pdf', 'goldensierra.com')).toBe(false);
+    expect(urlInSiteFamily('https://notgoldensierra.com/x.pdf', 'goldensierra.com')).toBe(false);
+  });
+});
+
+describe('short pages', () => {
+  it('a short page that states something is indexed; link lists and CMS placeholders are not', async () => {
+    const { isLowValue } = await import('@/lib/ingest/clean');
+    expect(isLowValue('# Careers at Golden Sierra\n\n### Recruitments\n\nThere are no active recruitments at this time.\n\n### Golden Sierra Employees\n- Approved Salary Schedule')).toBe(false);
+    expect(isLowValue('# Links\n- Placer County\n- El Dorado County\n- Alpine County\n- CalJOBS\n- EDD\n- Covered California\n- Sierra College')).toBe(true);
+    expect(isLowValue('# Hello world!\n\nWelcome to WordPress. This is your first post. Edit or delete it, then start writing!')).toBe(true);
+  });
+});

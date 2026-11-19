@@ -82,6 +82,11 @@ describe('background and goals', () => {
     expect(ruleExtract("I'd like an office job, maybe a clerk.", ctx()).occupations).toContain('clerk');
     expect(ruleExtract('Something in finance, like a finance director.', ctx())).toMatchObject({ careerInterest: 'finance and accounting', occupations: ['finance_manager'] });
   });
+  it('lead-ins never judge fit or readiness', () => {
+    for (const t of ['That education level confirms the office path is realistic.', "You're a strong candidate for clerk work.", 'This makes you well-suited for office roles.'])
+      expect(polishLead(t)).toBe('');
+    expect(polishLead('Office administration gives us a clear base to start from.')).toBe('Office administration gives us a clear base to start from.');
+  });
   it('lead-ins: no empty dots, no credential the user never named', () => {
     expect(polishLead('...')).toBe('');
     expect(polishLead('Associate degree noted for her path.', { userText: 'She has a college degree.' })).toBe('');

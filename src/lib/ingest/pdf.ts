@@ -81,6 +81,8 @@ export async function fetchAndExtractPdf(
   // connections, every redirect revalidated, bounded size and time.
   const response = await safeFetch(validatePdfUrl(url), {
     maxBytes: env.MAX_UPLOAD_BYTES,
+    // Agenda packets and reports run to tens of megabytes on slow servers; a page timeout is too short.
+    timeoutMs: Math.max(env.CRAWL_TIMEOUT_MS, 120_000),
     allowedContentTypes: [/^application\/pdf/, /^application\/octet-stream/, /^application\/x-pdf/],
     ...testing,
   });

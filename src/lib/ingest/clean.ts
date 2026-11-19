@@ -362,7 +362,14 @@ export function isListing(text: string): boolean {
 
 /** Pages too thin to be worth an embedding (empty templates, redirect stubs). */
 export function isLowValue(text: string): boolean {
-  return wordCount(text) < 40;
+  // CMS placeholder content is never worth indexing, whatever its length.
+  if (/welcome to wordpress|this is your first post|sample page/i.test(text)) return true;
+  const words = wordCount(text);
+  if (words >= 40) return false;
+  // A short page is still real content when it says something in a full sentence ("There are no active
+  // recruitments at this time."); a bare list of links or headings is not.
+  const sentence = text.split(/\n+/).some((line) => /^[^-#*].*\b\w+\b.*[.!?]$/.test(line.trim()) && wordCount(line) >= 6);
+  return words < 15 || !sentence;
 }
 
 export function wordCount(text: string): number {
